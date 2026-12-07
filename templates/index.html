@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Apex AutoParts — Precision OEM & Aftermarket Parts{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+  <div class="container hero-grid">
+    <div>
+      <span class="hero-eyebrow">Verified Vehicle Fitment Catalog</span>
+      <h1>OEM-Grade Parts Built for Exact Fit &amp; Reliability.</h1>
+      <p>Shop ceramic brake systems, AGM batteries, touring tires, ignition components, and workshop diagnostics matched directly to your car make and model.</p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <strong>16+ SKUs</strong>
+          <span>Ready to Dispatch</span>
+        </div>
+        <div class="hero-stat">
+          <strong>24 Months</strong>
+          <span>Standard Part Warranty</span>
+        </div>
+        <div class="hero-stat">
+          <strong>Free Shipping</strong>
+          <span>Orders ₹2,500+</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="fitment-card">
+      <h2>Find Parts for Your Vehicle</h2>
+      <p>Filter compatible replacement components by make, model, or category.</p>
+      <form id="fitment-form" onsubmit="event.preventDefault(); applyFilters();">
+        <div class="fitment-form-grid">
+          <div class="form-group">
+            <label for="filter-make">Car Make</label>
+            <select id="filter-make" class="form-control" onchange="applyFilters()">
+              <option value="All">All Makes</option>
+              {% for m in makes %}
+                <option value="{{ m }}" {% if selected_make == m %}selected{% endif %}>{{ m }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="filter-model">Car Model</label>
+            <select id="filter-model" class="form-control" onchange="applyFilters()">
+              <option value="All">All Models</option>
+              {% for md in models %}
+                <option value="{{ md }}" {% if selected_model == md %}selected{% endif %}>{{ md }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="fitment-form-grid">
+          <div class="form-group">
+            <label for="filter-category">Category</label>
+            <select id="filter-category" class="form-control" onchange="applyFilters()">
+              <option value="All">All Categories</option>
+              {% for c in categories %}
+                <option value="{{ c }}" {% if selected_category == c %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="filter-search">Part Name or SKU</label>
+            <input id="filter-search" type="text" class="form-control" value="{{ q or '' }}" placeholder="e.g. Brembo, H11, Civic">
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:4px;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">Search Compatible Parts</button>
+          <button type="button" class="btn btn-outline" onclick="resetFilters()">Reset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<div class="category-strip">
+  <div class="container">
+    <div class="category-pills" id="category-pills">
+      <button type="button" class="cat-pill {% if selected_category == 'All' %}active{% endif %}" onclick="selectCategory('All', this)">All Parts</button>
+      {% for c in categories %}
+        <button type="button" class="cat-pill {% if selected_category == c %}active{% endif %}" onclick="selectCategory('{{ c }}', this)">{{ c }}</button>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<section class="catalog-section">
+  <div class="container">
+    <div class="catalog-toolbar">
+      <div>
+        <h2 id="catalog-heading">Parts Catalog</h2>
+        <span id="catalog-count" style="font-size:13px;color:var(--muted);">Loading catalog...</span>
+      </div>
+      <div class="toolbar-controls">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--slate);cursor:pointer;">
+          <input type="checkbox" id="filter-instock" onchange="applyFilters()"> In Stock Only
+        </label>
+        <select id="filter-sort" class="form-control" style="width:auto;" onchange="applyFilters()">
+          <option value="featured" {% if sort == 'featured' %}selected{% endif %}>Sort: Featured</option>
+          <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Sort: New Arrivals</option>
+          <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="product-grid" id="product-grid"></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.IS_AUTHENTICATED = {{ 'true' if user else 'false' }};
+  document.addEventListener("DOMContentLoaded", () => {
+    applyFilters();
+  });
+</script>
+{% endblock %}

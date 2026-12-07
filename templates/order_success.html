@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Order Confirmed {{ order.order_number }} — Apex AutoParts{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container" style="max-width:860px;">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:20px;">
+        <div>
+          <span class="badge badge-stock-ok" style="margin-bottom:8px;">Payment Verified &amp; Order Confirmed</span>
+          <h1 style="margin:0 0 6px;font-size:24px;">Order #{{ order.order_number }}</h1>
+          <p style="margin:0;font-size:14px;color:var(--muted);">Confirmation sent to {{ order.customer_email }}</p>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px;color:var(--muted);text-transform:uppercase;font-weight:700;">Tracking Number</div>
+          <div style="font-size:17px;font-weight:800;color:var(--navy);">{{ order.tracking_number }}</div>
+          <button type="button" class="btn btn-outline btn-sm no-print" style="margin-top:8px;" onclick="window.print()">Print Receipt</button>
+        </div>
+      </div>
+
+      <div class="fitment-form-grid" style="margin-bottom:22px;">
+        <div style="background:var(--surface-alt);padding:14px;border-radius:8px;">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Shipping Details</div>
+          <strong>{{ order.customer_name }}</strong>
+          <div style="font-size:13px;color:var(--slate);margin-top:4px;">{{ order.shipping_address }}</div>
+          <div style="font-size:13px;color:var(--slate);">Phone: {{ order.phone }}</div>
+        </div>
+        <div style="background:var(--surface-alt);padding:14px;border-radius:8px;">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Payment Summary</div>
+          <div>Method: <strong>{{ order.payment_method }}</strong></div>
+          <div style="font-size:13px;color:var(--slate);margin-top:4px;">Transaction Ref: {{ order.payment_ref }}</div>
+          <div style="margin-top:6px;"><span class="status-pill status-{{ order.status }}">{{ order.status }}</span></div>
+        </div>
+      </div>
+
+      <table class="data-table" style="margin-bottom:20px;">
+        <thead>
+          <tr>
+            <th>Part Name</th>
+            <th>SKU</th>
+            <th>Qty</th>
+            <th>Unit Price</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in order['items'] %}
+            <tr>
+              <td><strong>{{ it.product_name }}</strong></td>
+              <td>{{ it.product_sku }}</td>
+              <td>{{ it.quantity }}</td>
+              <td>₹{{ "{:,.2f}".format(it.unit_price) }}</td>
+              <td><strong>₹{{ "{:,.2f}".format(it.line_total) }}</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div style="max-width:320px;margin-left:auto;">
+        <div class="summary-row"><span>Subtotal</span><span>₹{{ "{:,.2f}".format(order.subtotal) }}</span></div>
+        <div class="summary-row"><span>Shipping</span><span>{% if order.shipping_cost == 0 %}FREE{% else %}₹{{ "{:,.2f}".format(order.shipping_cost) }}{% endif %}</span></div>
+        <div class="summary-row"><span>GST (18%)</span><span>₹{{ "{:,.2f}".format(order.tax_amount) }}</span></div>
+        <div class="summary-total"><span>Total Paid</span><span>₹{{ "{:,.2f}".format(order.total_amount) }}</span></div>
+      </div>
+
+      <div class="no-print" style="display:flex;gap:12px;margin-top:24px;">
+        <a href="/orders" class="btn btn-dark">View Order History</a>
+        <a href="/" class="btn btn-outline">Back to Storefront</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

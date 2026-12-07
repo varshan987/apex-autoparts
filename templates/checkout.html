@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Secure Checkout — Apex AutoParts{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="/cart">Cart</a>
+      <span>/</span>
+      <span>Checkout &amp; Payment</span>
+    </div>
+
+    <h1 style="margin:0 0 22px;font-size:26px;">Secure Checkout</h1>
+
+    <div id="checkout-error" class="alert-banner alert-error" style="display:none;"></div>
+
+    <div class="two-col-layout">
+      <form id="checkout-form" class="card" onsubmit="submitCheckout(event)">
+        <h2 style="margin:0 0 14px;font-size:18px;">1. Shipping &amp; Contact Information</h2>
+        <div class="fitment-form-grid">
+          <div class="form-group">
+            <label for="chk-name">Full Name</label>
+            <input id="chk-name" type="text" class="form-control" required value="{{ user.name }}">
+          </div>
+          <div class="form-group">
+            <label for="chk-email">Confirmation Email</label>
+            <input id="chk-email" type="email" class="form-control" required value="{{ user.email }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="chk-phone">Phone Number (Delivery Updates)</label>
+          <input id="chk-phone" type="tel" class="form-control" required placeholder="+1 (555) 234-5678">
+        </div>
+        <div class="form-group">
+          <label for="chk-shipping">Shipping Address (Street, City, State, ZIP)</label>
+          <textarea id="chk-shipping" rows="2" class="form-control" required placeholder="742 Evergreen Terrace, Suite 4B, Austin, TX 78701"></textarea>
+        </div>
+        <div class="form-group">
+          <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="chk-same-billing" checked onchange="toggleBilling()"> Billing address same as shipping address
+          </label>
+        </div>
+        <div class="form-group" id="billing-group" style="display:none;">
+          <label for="chk-billing">Billing Address</label>
+          <textarea id="chk-billing" rows="2" class="form-control" placeholder="Enter billing address"></textarea>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;">
+
+        <h2 style="margin:0 0 14px;font-size:18px;">2. Payment Method</h2>
+        <input type="hidden" id="chk-method" value="CARD">
+        <div class="payment-tabs">
+          <button type="button" class="payment-tab active" onclick="selectPayMethod('CARD', this)">Credit / Debit Card</button>
+          <button type="button" class="payment-tab" onclick="selectPayMethod('UPI', this)">UPI Instant Pay</button>
+          <button type="button" class="payment-tab" onclick="selectPayMethod('NETBANKING', this)">Net Banking</button>
+        </div>
+
+        <div id="pay-panel-CARD">
+          <div class="form-group">
+            <label for="card-number">Card Number</label>
+            <input id="card-number" type="text" class="form-control" maxlength="19" placeholder="4532 8910 2231 4092" value="4532 8910 2231 4092">
+          </div>
+          <div class="fitment-form-grid">
+            <div class="form-group">
+              <label for="card-expiry">Expiry (MM/YY)</label>
+              <input id="card-expiry" type="text" class="form-control" maxlength="5" placeholder="08/29" value="08/29">
+            </div>
+            <div class="form-group">
+              <label for="card-cvv">CVV</label>
+              <input id="card-cvv" type="password" class="form-control" maxlength="4" placeholder="123" value="412">
+            </div>
+          </div>
+        </div>
+
+        <div id="pay-panel-UPI" style="display:none;">
+          <div class="form-group">
+            <label for="upi-id">UPI ID / VPA</label>
+            <input id="upi-id" type="text" class="form-control" placeholder="username@okaxis">
+          </div>
+        </div>
+
+        <div id="pay-panel-NETBANKING" style="display:none;">
+          <div class="form-group">
+            <label for="bank-name">Select Bank</label>
+            <select id="bank-name" class="form-control">
+              <option>HDFC Bank</option>
+              <option>ICICI Bank</option>
+              <option>State Bank of India</option>
+              <option>Chase / Citibank</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" id="place-order-btn" class="btn btn-primary" style="width:100%;margin-top:8px;padding:13px;">
+          Complete Payment &amp; Place Order (₹{{ "{:,.2f}".format(cart.total) }})
+        </button>
+      </form>
+
+      <div class="card">
+        <h2 style="margin:0 0 14px;font-size:18px;">Order Items ({{ cart.item_count }})</h2>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px;">
+          {% for item in cart['items'] %}
+            <div style="display:flex;justify-content:space-between;gap:10px;font-size:14px;border-bottom:1px solid var(--surface-alt);padding-bottom:10px;">
+              <div>
+                <strong style="display:block;">{{ item.name }}</strong>
+                <span style="font-size:12px;color:var(--muted);">Qty: {{ item.quantity }} &times; ₹{{ "{:,.2f}".format(item.price) }}</span>
+              </div>
+              <strong>₹{{ "{:,.2f}".format(item.line_total) }}</strong>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="summary-row"><span>Subtotal</span><span>₹{{ "{:,.2f}".format(cart.subtotal) }}</span></div>
+        <div class="summary-row"><span>Shipping</span><span>{% if cart.shipping_cost == 0 %}FREE{% else %}₹{{ "{:,.2f}".format(cart.shipping_cost) }}{% endif %}</span></div>
+        <div class="summary-row"><span>GST (18%)</span><span>₹{{ "{:,.2f}".format(cart.tax_amount) }}</span></div>
+        <div class="summary-total"><span>Total Due</span><span>₹{{ "{:,.2f}".format(cart.total) }}</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function toggleBilling() {
+    const same = document.getElementById("chk-same-billing").checked;
+    document.getElementById("billing-group").style.display = same ? "none" : "block";
+  }
+
+  function selectPayMethod(method, btn) {
+    document.getElementById("chk-method").value = method;
+    document.querySelectorAll(".payment-tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    ["CARD", "UPI", "NETBANKING"].forEach(m => {
+      document.getElementById("pay-panel-" + m).style.display = m === method ? "block" : "none";
+    });
+  }
+</script>
+{% endblock %}

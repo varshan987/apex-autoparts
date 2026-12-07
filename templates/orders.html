@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Order History — Apex AutoParts{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h1 style="margin:0 0 4px;font-size:26px;">Order History &amp; Tracking</h1>
+        <p style="margin:0;color:var(--muted);font-size:14px;">Track fulfillment progress, shipment numbers, and past part purchases.</p>
+      </div>
+      <a href="/" class="btn btn-primary">Shop More Parts</a>
+    </div>
+
+    {% if not orders %}
+      <div class="card" style="text-align:center;padding:48px 20px;">
+        <h2 style="margin:0 0 8px;">No orders placed yet</h2>
+        <p style="color:var(--muted);margin:0 0 20px;">Once you place an order, your tracking ID and itemized receipts will appear here.</p>
+        <a href="/" class="btn btn-primary">Browse Catalog</a>
+      </div>
+    {% else %}
+      <div style="display:flex;flex-direction:column;gap:18px;">
+        {% for order in orders %}
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:14px;">
+              <div>
+                <strong style="font-size:16px;">{{ order.order_number }}</strong>
+                <span style="font-size:13px;color:var(--muted);margin-left:10px;">Tracking: <strong>{{ order.tracking_number }}</strong></span>
+                <span style="font-size:13px;color:var(--muted);margin-left:10px;">{{ order.created_at[:10] }}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span class="status-pill status-{{ order.status }}">{{ order.status }}</span>
+                <strong style="font-size:16px;">₹{{ "{:,.2f}".format(order.total_amount) }}</strong>
+                <a href="/order-success/{{ order.order_number }}" class="btn btn-outline btn-sm">Receipt</a>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              {% for it in order['items'] %}
+                <div style="display:flex;justify-content:space-between;font-size:14px;">
+                  <span>
+                    {% if it.product_id %}
+                      <a href="/products/{{ it.product_id }}" style="font-weight:600;">{{ it.product_name }}</a>
+                    {% else %}
+                      <strong>{{ it.product_name }}</strong>
+                    {% endif %}
+                    <span style="color:var(--muted);">({{ it.product_sku }}) &times; {{ it.quantity }}</span>
+                  </span>
+                  <span>₹{{ "{:,.2f}".format(it.line_total) }}</span>
+                </div>
+              {% endfor %}
+            </div>
+            <div style="margin-top:12px;font-size:12px;color:var(--muted);">
+              Ship to: {{ order.shipping_address }} &middot; Paid via {{ order.payment_method }} ({{ order.payment_ref }})
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

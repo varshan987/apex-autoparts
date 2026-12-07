@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Apex AutoParts — OEM & Performance Automotive Components{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <div class="utility-bar">
+    <div class="container utility-bar-inner">
+      <div class="utility-highlights">
+        <span><strong>Free Shipping</strong> on orders over ₹2,500</span>
+        <span><strong>OEM Fitment Guarantee</strong> across 50+ vehicle platforms</span>
+        <span><strong>Same-Day Dispatch</strong> before 4:00 PM</span>
+      </div>
+      <div>Support: support@apexautoparts.com</div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container">
+      <nav class="navbar">
+        <a href="/" class="brand-logo">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="7" fill="#DC2626"/>
+            <path d="M16 6L25 24H20.5L18.6 20H13.4L11.5 24H7L16 6ZM14.8 16.5H17.2L16 13.7L14.8 16.5Z" fill="#FFFFFF"/>
+          </svg>
+          <span>APEX <span class="accent-word">AUTOPARTS</span></span>
+        </a>
+
+        <form class="nav-search" action="/" method="get">
+          <input type="text" name="q" value="{{ q or '' }}" placeholder="Search by part name, SKU, brand, or vehicle..." aria-label="Search parts">
+          <button type="submit">Search</button>
+        </form>
+
+        <div class="nav-links">
+          <a href="/" class="nav-link">Catalog</a>
+          {% if user %}
+            <a href="/orders" class="nav-link">My Orders</a>
+            {% if user.role == 'ADMIN' %}
+              <a href="/admin" class="nav-link admin-pill">Admin Console</a>
+            {% endif %}
+            <a href="/cart" class="cart-btn">
+              <span>Cart</span>
+              <span class="cart-badge" id="nav-cart-count">{{ cart_count }}</span>
+            </a>
+            <button type="button" class="btn btn-outline btn-sm" onclick="logoutUser()" style="background:transparent;color:#e2e8f0;border-color:#334155;">Sign Out</button>
+          {% else %}
+            <a href="/auth" class="nav-link">Sign In</a>
+            <a href="/auth?tab=register" class="btn btn-primary btn-sm">Create Account</a>
+          {% endif %}
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4>Apex AutoParts</h4>
+          <p style="margin:0;line-height:1.6;">Direct-to-driver OEM replacement parts, brake systems, batteries, tires, and workshop diagnostics backed by verified fitment data.</p>
+        </div>
+        <div>
+          <h4>Shop Categories</h4>
+          <ul>
+            <li><a href="/?category=Brakes">Brakes & Rotors</a></li>
+            <li><a href="/?category=Batteries">Batteries & Electrical</a></li>
+            <li><a href="/?category=Tires">Tires & Wheels</a></li>
+            <li><a href="/?category=Engine">Engine & Ignition</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Customer Account</h4>
+          <ul>
+            <li><a href="/cart">Shopping Cart</a></li>
+            <li><a href="/orders">Order Tracking & History</a></li>
+            <li><a href="/auth">Sign In / Register</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Assurance</h4>
+          <ul>
+            <li>24-Month Part Warranty</li>
+            <li>30-Day Hassle-Free Returns</li>
+            <li>Encrypted Payment Gateway</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Apex AutoParts Distribution. All rights reserved.</span>
+        <span>Precision Replacement Components &amp; Diagnostics</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

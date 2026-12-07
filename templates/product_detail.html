@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — Apex AutoParts{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="/">Catalog</a>
+      <span>/</span>
+      <a href="/?category={{ product.category }}">{{ product.category }}</a>
+      <span>/</span>
+      <span>{{ product.sku }}</span>
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-image-box">
+        <img src="{{ product.image_url }}" alt="{{ product.name }}">
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;">{{ product.brand }} &middot; SKU: {{ product.sku }}</span>
+          {% if product.stock > 5 %}
+            <span class="badge badge-stock-ok">In Stock ({{ product.stock }} available)</span>
+          {% elif product.stock > 0 %}
+            <span class="badge badge-stock-low">Low Stock ({{ product.stock }} left)</span>
+          {% else %}
+            <span class="badge badge-stock-out">Out of Stock</span>
+          {% endif %}
+        </div>
+
+        <h1 style="margin:0 0 10px;font-size:26px;line-height:1.2;">{{ product.name }}</h1>
+
+        <div class="rating-row">
+          <span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+          <span><strong>{{ product.avg_rating if product.review_count > 0 else '5.0' }}</strong> ({{ product.review_count }} review{{ '' if product.review_count == 1 else 's' }})</span>
+        </div>
+
+        <div class="fitment-tag" style="font-size:13px;padding:6px 12px;margin-bottom:16px;">
+          Verified Fitment: <strong>{{ product.car_make }} {{ product.car_model }}</strong> ({{ product.year_range }})
+        </div>
+
+        <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:16px;">
+          <span style="font-size:30px;font-weight:800;color:var(--navy);">₹{{ "{:,.2f}".format(product.price) }}</span>
+          {% if product.compare_at_price and product.compare_at_price > product.price %}
+            <span style="font-size:16px;color:var(--muted);text-decoration:line-through;">₹{{ "{:,.2f}".format(product.compare_at_price) }}</span>
+            <span class="badge badge-sale">Save ₹{{ "{:,.2f}".format(product.compare_at_price - product.price) }}</span>
+          {% endif %}
+        </div>
+
+        <p style="color:var(--slate);margin:0 0 20px;">{{ product.short_desc }}</p>
+
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:24px;">
+          <input type="number" id="detail-qty" value="1" min="1" max="{{ product.stock if product.stock > 0 else 1 }}" class="form-control" style="width:84px;">
+          <button type="button" class="btn btn-primary" style="flex:1;" {% if product.stock <= 0 %}disabled{% endif %}
+                  onclick="addToCart({{ product.id }}, parseInt(document.getElementById('detail-qty').value || '1', 10))">
+            {% if product.stock > 0 %}Add to Persistent Cart{% else %}Currently Out of Stock{% endif %}
+          </button>
+        </div>
+
+        <h3 style="margin:0 0 8px;font-size:15px;">Technical Specifications</h3>
+        <table class="specs-table">
+          <tbody>
+            {% for key, val in product.specs.items() %}
+              <tr>
+                <th>{{ key }}</th>
+                <td>{{ val }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="two-col-layout" style="margin-bottom:40px;">
+      <div class="card">
+        <h2 style="margin:0 0 16px;font-size:19px;">Customer Reviews ({{ reviews|length }})</h2>
+        <div id="reviews-list" style="display:flex;flex-direction:column;gap:14px;">
+          {% if reviews %}
+            {% for rev in reviews %}
+              <div style="border-bottom:1px solid var(--border);padding-bottom:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <strong>{{ rev.title }}</strong>
+                  <span class="stars">{% for i in range(rev.rating) %}&#9733;{% endfor %}</span>
+                </div>
+                <p style="margin:0 0 6px;font-size:14px;color:var(--slate);">{{ rev.comment }}</p>
+                <span style="font-size:12px;color:var(--muted);">By {{ rev.user.name if rev.user else 'Verified Buyer' }}</span>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p style="color:var(--muted);margin:0;">No reviews yet for this component. Be the first to review it.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 12px;font-size:17px;">Write a Part Review</h3>
+        {% if user %}
+          <form onsubmit="submitReview(event, {{ product.id }})">
+            <div class="form-group">
+              <label for="rev-rating">Rating</label>
+              <select id="rev-rating" class="form-control">
+                <option value="5">5 - Excellent OEM Fit</option>
+                <option value="4">4 - Good Quality</option>
+                <option value="3">3 - Average</option>
+                <option value="2">2 - Below Expectations</option>
+                <option value="1">1 - Poor</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="rev-title">Headline</label>
+              <input id="rev-title" type="text" class="form-control" required placeholder="e.g. Direct bolt-on fit for 2021 Civic">
+            </div>
+            <div class="form-group">
+              <label for="rev-comment">Review Details</label>
+              <textarea id="rev-comment" rows="3" class="form-control" required placeholder="Share installation feedback and performance..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-dark" style="width:100%;">Submit Review</button>
+          </form>
+        {% else %}
+          <div class="alert-banner alert-info">
+            Please <a href="/auth?next=/products/{{ product.id }}" style="text-decoration:underline;font-weight:700;">sign in</a> to post a customer review.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if related %}
+      <div>
+        <h2 style="margin:0 0 16px;font-size:20px;">Related &amp; Alternate Parts</h2>
+        <div class="product-grid">
+          {% for item in related %}
+            <div class="product-card">
+              <div class="product-thumb">
+                <img src="{{ item.image_url }}" alt="{{ item.name }}">
+              </div>
+              <div class="product-body">
+                <div class="product-meta">
+                  <span>{{ item.brand }}</span>
+                  <span>{{ item.sku }}</span>
+                </div>
+                <a href="/products/{{ item.id }}" class="product-title">{{ item.name }}</a>
+                <span class="fitment-tag">{{ item.car_make }} {{ item.car_model }}</span>
+                <div class="product-footer">
+                  <div class="price-block">
+                    <span class="price-now">₹{{ "{:,.2f}".format(item.price) }}</span>
+                  </div>
+                  <a href="/products/{{ item.id }}" class="btn btn-outline btn-sm">Inspect</a>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.IS_AUTHENTICATED = {{ 'true' if user else 'false' }};
+</script>
+{% endblock %}

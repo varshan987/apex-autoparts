@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Admin Operations Console — Apex AutoParts{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h1 style="margin:0 0 4px;font-size:26px;">Admin Operations Console</h1>
+        <p style="margin:0;color:var(--muted);font-size:14px;">Manage automotive inventory, pricing, stock levels, and customer order fulfillment.</p>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="openProductModal()">+ Add New Part</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value" id="kpi-revenue">₹0.00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Orders</div>
+        <div class="kpi-value" id="kpi-orders">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active SKUs</div>
+        <div class="kpi-value" id="kpi-products">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Low Stock Alerts (&le; 5)</div>
+        <div class="kpi-value" id="kpi-lowstock" style="color:var(--accent);">0</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-bottom:18px;">
+      <button type="button" id="admin-tab-products" class="btn btn-dark" onclick="switchAdminPanel('products')">Inventory Management ({{ products|length }})</button>
+      <button type="button" id="admin-tab-orders" class="btn btn-outline" onclick="switchAdminPanel('orders')">Order Processing ({{ orders|length }})</button>
+    </div>
+
+    <div id="panel-products" class="card" style="padding:0;overflow-x:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Part &amp; Brand</th>
+            <th>Category</th>
+            <th>Vehicle Fitment</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="admin-products-tbody">
+          {% for p in products %}
+            <tr data-product='{{ p|tojson }}'>
+              <td><strong>{{ p.sku }}</strong></td>
+              <td>
+                <div style="font-weight:700;">{{ p.name }}</div>
+                <span style="font-size:12px;color:var(--muted);">{{ p.brand }}</span>
+              </td>
+              <td>{{ p.category }}</td>
+              <td>{{ p.car_make }} {{ p.car_model }} ({{ p.year_range }})</td>
+              <td><strong>₹{{ "{:,.2f}".format(p.price) }}</strong></td>
+              <td>
+                {% if p.stock <= 5 %}
+                  <span class="badge badge-stock-low">{{ p.stock }}</span>
+                {% else %}
+                  <span class="badge badge-stock-ok">{{ p.stock }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="editProductFromRow(this)">Edit</button>
+                  <button type="button" class="btn btn-outline btn-sm" style="color:var(--accent);" onclick="deleteProduct({{ p.id }})">Delete</button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div id="panel-orders" class="card" style="padding:0;overflow-x:auto;display:none;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Order #</th>
+            <th>Customer</th>
+            <th>Items</th>
+            <th>Total</th>
+            <th>Payment</th>
+            <th>Status</th>
+            <th>Update Fulfillment</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+            <tr>
+              <td>
+                <strong>{{ o.order_number }}</strong>
+                <div style="font-size:11px;color:var(--muted);">{{ o.tracking_number }}</div>
+              </td>
+              <td>
+                <div><strong>{{ o.customer_name }}</strong></div>
+                <span style="font-size:12px;color:var(--muted);">{{ o.customer_email }}</span>
+              </td>
+              <td>{{ o['items']|length }} item(s)</td>
+              <td><strong>₹{{ "{:,.2f}".format(o.total_amount) }}</strong></td>
+              <td>{{ o.payment_method }}</td>
+              <td><span class="status-pill status-{{ o.status }}" id="order-badge-{{ o.id }}">{{ o.status }}</span></td>
+              <td>
+                <select class="form-control" style="width:auto;padding:6px 10px;font-size:13px;" onchange="updateOrderStatus({{ o.id }}, this.value)">
+                  {% for st in ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'] %}
+                    <option value="{{ st }}" {% if o.status == st %}selected{% endif %}>{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Product Add / Edit Modal -->
+<div class="modal-backdrop" id="product-modal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h2 id="modal-title" style="margin:0;font-size:20px;">Add New Auto Part</h2>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeProductModal()">Close</button>
+    </div>
+
+    <form id="product-form" onsubmit="saveProduct(event)">
+      <input type="hidden" id="prod-id">
+      <div class="fitment-form-grid">
+        <div class="form-group">
+          <label for="prod-sku">SKU</label>
+          <input id="prod-sku" type="text" class="form-control" required placeholder="BRK-HC-9001">
+        </div>
+        <div class="form-group">
+          <label for="prod-brand">Brand</label>
+          <input id="prod-brand" type="text" class="form-control" required placeholder="Brembo">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="prod-name">Part Name</label>
+        <input id="prod-name" type="text" class="form-control" required placeholder="Ceramic Brake Pad Set">
+      </div>
+
+      <div class="fitment-form-grid">
+        <div class="form-group">
+          <label for="prod-category">Category</label>
+          <select id="prod-category" class="form-control">
+            <option>Brakes</option>
+            <option>Batteries</option>
+            <option>Tires</option>
+            <option>Engine</option>
+            <option>Lights</option>
+            <option>Suspension</option>
+            <option>Filters</option>
+            <option>Tools &amp; Electronics</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="prod-image">Part Photo</label>
+          <select id="prod-image" class="form-control">
+            <option value="/static/images/parts/brake-pads.jpg">Brake Pads</option>
+            <option value="/static/images/parts/brake-rotor.jpg">Brake Rotor</option>
+            <option value="/static/images/parts/brake-kit.jpg">Performance Brake Kit</option>
+            <option value="/static/images/parts/battery-agm.jpg">12V AGM Battery</option>
+            <option value="/static/images/parts/battery-efb.jpg">12V EFB Battery</option>
+            <option value="/static/images/parts/tire-touring.jpg">Touring Tire</option>
+            <option value="/static/images/parts/tire-suv.jpg">SUV Tire</option>
+            <option value="/static/images/parts/spark-plugs.jpg">Spark Plugs</option>
+            <option value="/static/images/parts/alternator.jpg">Alternator</option>
+            <option value="/static/images/parts/timing-kit.jpg">Timing Belt Kit</option>
+            <option value="/static/images/parts/headlight-led.jpg">Headlight Bulb</option>
+            <option value="/static/images/parts/fog-lamp.jpg">Fog Lamp</option>
+            <option value="/static/images/parts/shock-absorber.jpg">Suspension Strut</option>
+            <option value="/static/images/parts/oil-filter.jpg">Oil Filter</option>
+            <option value="/static/images/parts/cabin-filter.jpg">Cabin Air Filter</option>
+            <option value="/static/images/parts/obd-scanner.jpg">OBD-II Scanner</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fitment-form-grid">
+        <div class="form-group">
+          <label for="prod-make">Car Make</label>
+          <input id="prod-make" type="text" class="form-control" required placeholder="Honda">
+        </div>
+        <div class="form-group">
+          <label for="prod-model">Car Model</label>
+          <input id="prod-model" type="text" class="form-control" required placeholder="Civic">
+        </div>
+      </div>
+
+      <div class="fitment-form-grid">
+        <div class="form-group">
+          <label for="prod-price">Price (₹ INR)</label>
+          <input id="prod-price" type="number" step="0.01" min="0.5" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="prod-stock">Stock Quantity</label>
+          <input id="prod-stock" type="number" min="0" class="form-control" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="prod-desc">Short Description</label>
+        <textarea id="prod-desc" rows="2" class="form-control" required></textarea>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px;">
+        <button type="button" class="btn btn-outline" onclick="closeProductModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Product</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/admin.js"></script>
+{% endblock %}
